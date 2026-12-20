@@ -90,6 +90,7 @@ export const handler = async (event) => {
 
     const body = JSON.parse(event.body || '{}');
 
+    
     // PATCH: Mengaktifkan atau menonaktifkan akun karyawan.
     if (method === 'PATCH') {
       const employeeId = String(body.employee_id || '');
@@ -101,29 +102,58 @@ export const handler = async (event) => {
         });
       }
 
+      // Pastikan akun yang dipilih adalah karyawan.
+      const { data: employeeCheck, error: checkError } = await admin
+        .from('profiles')
+        .select('id, username, full_name, is_active')
+        .eq('id', employeeId)
+        .eq('role', 'cashier')
+        .maybeSingle();
+
+      if (checkError) {
+        return respond(500, {
+          error: 'Gagal memeriksa akun karyawan.',
+        });
+      }
+
+      if (!employeeCheck) {
+        return respond(404, {
+          error: 'Akun karyawan tidak ditemukan.',
+        });
+      }
+
+      // Blokir atau buka kembali akses login Supabase Auth.
+      const { error: authUpdateError } =
+        await admin.auth.admin.updateUserById(employeeId, {
+          ban_duration: isActive ? 'none' : '876000h',
+        });
+
+      if (authUpdateError) {
+        return respond(500, {
+          error: 'Gagal mengubah akses login: ' + authUpdateError.message,
+        });
+      }
+
+      // Perbarui status pada tabel profiles.
       const { data: employee, error } = await admin
         .from('profiles')
         .update({ is_active: isActive })
         .eq('id', employeeId)
         .eq('role', 'cashier')
         .select('id, username, full_name, is_active')
-        .maybeSingle();
+        .single();
 
-      if (error) {
+      if (error || !employee) {
         return respond(500, {
-          error: 'Gagal memperbarui status akun.',
-        });
-      }
-
-      if (!employee) {
-        return respond(404, {
-          error: 'Akun karyawan tidak ditemukan.',
+          error: 'Akses login berubah, tetapi status profil gagal diperbarui. Periksa database.',
         });
       }
 
       return respond(200, {
         success: true,
-        message: 'Status akun berhasil diperbarui.',
+        message: isActive
+          ? 'Akun karyawan berhasil diaktifkan.'
+          : 'Akun karyawan berhasil dinonaktifkan.',
         employee,
       });
     }
