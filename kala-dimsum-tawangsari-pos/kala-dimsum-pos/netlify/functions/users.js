@@ -90,13 +90,13 @@ export const handler = async (event) => {
 
     const { error: profileError } = await admin
       .from('profiles')
-      .insert({
-        id: created.user.id,
+      .update({
         username,
         full_name: fullName,
         role: 'cashier',
-      });
-
+      })
+      .eq('id', created.user.id);
+    
     if (profileError) {
       // Hapus akun Auth jika profil gagal dibuat.
       await admin.auth.admin.deleteUser(created.user.id);
