@@ -274,6 +274,132 @@ function ExpensesPage({ expenses, onRefresh }) {
   </>;
 }
 
+function UsersPage() {
+  const [username, setUsername] = useState('');
+  const [fullName, setFullName] = useState('');
+  const [password, setPassword] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [success, setSuccess] = useState('');
+
+  const createUser = async (e) => {
+    e.preventDefault();
+    setError('');
+    setSuccess('');
+
+    const cleanUsername = username.trim().toLowerCase();
+
+    if (!/^[a-z0-9._-]{2,40}$/.test(cleanUsername)) {
+      return setError('Format User ID tidak valid.');
+    }
+
+    if (!fullName.trim()) {
+      return setError('Nama lengkap wajib diisi.');
+    }
+
+    if (password.length < 8) {
+      return setError('Password minimal 8 karakter.');
+    }
+
+    setBusy(true);
+
+    try {
+      const { data: sessionData } = await supabase.auth.getSession();
+      const token = sessionData.session?.access_token;
+
+      if (!token) throw new Error('Sesi login tidak ditemukan.');
+
+      const response = await fetch('/.netlify/functions/users', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          username: cleanUsername,
+          full_name: fullName.trim(),
+          password,
+        }),
+      });
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(result.error || 'Gagal membuat akun.');
+      }
+
+      setSuccess(`Akun ${result.username} berhasil dibuat.`);
+      setUsername('');
+      setFullName('');
+      setPassword('');
+    } catch (err) {
+      setError(err.message || 'Terjadi kesalahan.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return <>
+    <div className="page-heading">
+      <div>
+        <span className="eyebrow">ADMINISTRASI AKUN</span>
+        <h1>Manajemen Pengguna</h1>
+        <p>Buat akun User ID dan password untuk karyawan.</p>
+      </div>
+    </div>
+
+    <div className="content-card form-card">
+      <div className="section-heading">
+        <div>
+          <h3>Buat akun karyawan</h3>
+          <p>Akun baru otomatis memiliki akses sebagai Kasir.</p>
+        </div>
+        <UserPlus size={20} />
+      </div>
+
+      <form className="data-form" onSubmit={createUser}>
+        <label>
+          User ID
+          <input
+            value={username}
+            onChange={(e) => setUsername(e.target.value)}
+            placeholder="Contoh: tata"
+            autoComplete="off"
+          />
+        </label>
+
+        <label>
+          Nama lengkap
+          <input
+            value={fullName}
+            onChange={(e) => setFullName(e.target.value)}
+            placeholder="Nama karyawan"
+          />
+        </label>
+
+        <label>
+          Password awal
+          <input
+            type="password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            placeholder="Minimal 8 karakter"
+            autoComplete="new-password"
+          />
+        </label>
+
+        {error && <div className="form-error">{error}</div>}
+        {success && <div className="form-success">{success}</div>}
+
+        <button className="primary-btn" disabled={busy}>
+          {busy ? 'Membuat akun...' : 'Buat akun karyawan'}
+          <UserPlus size={17} />
+        </button>
+      </form>
+    </div>
+  </>;
+}
+
 function PasswordPage() {
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
