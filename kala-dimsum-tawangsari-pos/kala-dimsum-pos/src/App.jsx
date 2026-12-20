@@ -112,7 +112,6 @@ function Sidebar({ page, setPage, profile, onSignOut }) {
     : [
       { id: 'cashier', label: 'Kasir / Penjualan', icon: ShoppingBag },
       { id: 'history', label: 'Riwayat Transaksi', icon: ClipboardList },
-      { id: 'security', label: 'Ganti password', icon: KeyRound },
     ];
   return <aside className="sidebar">
     <Brand />
@@ -510,7 +509,7 @@ export default function App() {
   if (!session) return <Login onLogin={() => setPage('dashboard')} />;
   if (!profile) return <div className="loading-screen"><div className="setup-card"><CircleAlert/><h2>Profil belum tersedia</h2><p>{loadError || 'Pastikan akun sudah terdaftar pada tabel profiles.'}</p><button className="primary-btn" onClick={signOut}>Kembali ke login</button></div></div>;
 
-  const title = ({ dashboard: 'Dashboard Owner', cashier: 'Kasir', history: 'Riwayat transaksi', products: 'Produk & stok', expenses: 'Pengeluaran', security: 'Ganti password' })[page] || 'KALA DIMSUM';
+  const title = ({ dashboard: 'Dashboard Owner', cashier: 'Kasir', history: 'Riwayat transaksi', products: 'Produk & stok', expenses: 'Pengeluaran', users: 'Manajemen Pengguna', security: 'Ganti password' })[page] || 'KALA DIMSUM';
   return <div className="app-shell">
     <Sidebar page={page} setPage={setPage} profile={profile} onSignOut={signOut}/>
     <main className="main-area"><header className="topbar"><div className="mobile-brand"><Brand compact/></div><div className="breadcrumb">KALA DIMSUM <span>/</span> {title}</div><div className="topbar-right"><span className="online-dot"/> Terhubung</div></header>
@@ -520,7 +519,8 @@ export default function App() {
         {page === 'history' && <HistoryPage transactions={transactions} profile={profile} paymentProofs={paymentProofs}/>}
         {page === 'products' && profile.role === 'owner' && <ProductsPage products={products} onRefresh={refresh}/>}
         {page === 'expenses' && profile.role === 'owner' && <ExpensesPage expenses={expenses} onRefresh={refresh}/>}
-        {page === 'security' && <PasswordPage/>}
+        {page === 'users' && profile.role === 'owner' && <UsersPage/>}
+        {page === 'security' && profile.role === 'owner' && <PasswordPage/>}
       </div>
       <footer className="app-footer"><span>© {new Date().getFullYear()} KALA DIMSUM Tawangsari</span><span>POS · Owner & Kasir</span></footer>
     </main>
