@@ -3,7 +3,7 @@ import {
   Activity, ArrowDownRight, ArrowUpRight, Banknote, BarChart3, Boxes, Check,
   CircleAlert, ClipboardList, CreditCard, ImagePlus, KeyRound, LogOut, Package,
   Plus, ReceiptText, Search, ShoppingBag, ShoppingCart, Store, TrendingUp,
-  UserRound, Wallet,
+  UserRound, UserPlus, Wallet,
 } from 'lucide-react';
 import { isSupabaseConfigured, supabase, usernameToAuthEmail } from './lib/supabase';
 
