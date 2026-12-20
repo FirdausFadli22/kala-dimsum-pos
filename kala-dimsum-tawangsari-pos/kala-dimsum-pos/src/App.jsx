@@ -98,6 +98,7 @@ function Login({ onLogin }) {
   </div>;
 }
 
+
 function Sidebar({ page, setPage, profile, onSignOut }) {
   const items = profile.role === 'owner'
     ? [
@@ -113,13 +114,63 @@ function Sidebar({ page, setPage, profile, onSignOut }) {
       { id: 'cashier', label: 'Kasir / Penjualan', icon: ShoppingBag },
       { id: 'history', label: 'Riwayat Transaksi', icon: ClipboardList },
     ];
-  return <aside className="sidebar">
-    <Brand />
-    <div className="side-caption">MENU UTAMA</div>
-    <nav>{items.map(({ id, label, icon: Icon }) => <button key={id} className={`nav-item ${page === id ? 'active' : ''}`} onClick={() => setPage(id)}><Icon size={18} /><span>{label}</span></button>)}</nav>
-    <div className="sidebar-spacer" />
-    <div className="user-mini"><div className="avatar">{(profile.full_name || profile.username || '?').slice(0, 1).toUpperCase()}</div><div className="user-mini-copy"><strong>{profile.full_name || profile.username}</strong><span>{profile.role === 'owner' ? 'Owner' : 'Karyawan'}</span></div><button title="Keluar" className="icon-button" onClick={onSignOut}><LogOut size={17} /></button></div>
-  </aside>;
+
+  return (
+    <aside className="sidebar">
+      <Brand />
+      <div className="side-caption">MENU UTAMA</div>
+
+      <nav>
+        {items.map(({ id, label, icon: Icon }) => (
+          <button
+            key={id}
+            className={`nav-item ${page === id ? 'active' : ''}`}
+            onClick={() => setPage(id)}
+          >
+            <Icon size={18} />
+            <span>{label}</span>
+          </button>
+        ))}
+      </nav>
+
+      <div className="sidebar-spacer" />
+
+      <div className="user-mini">
+        <div className="avatar">
+          {(profile.full_name || profile.username || '?').slice(0, 1).toUpperCase()}
+        </div>
+        <div className="user-mini-copy">
+          <strong>{profile.full_name || profile.username}</strong>
+          <span>{profile.role === 'owner' ? 'Owner' : 'Karyawan'}</span>
+        </div>
+      </div>
+
+      <button
+        type="button"
+        onClick={onSignOut}
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          gap: '10px',
+          width: '100%',
+          minHeight: '48px',
+          marginTop: '12px',
+          padding: '12px',
+          border: '1px solid #d4af37',
+          borderRadius: '10px',
+          background: '#2a1717',
+          color: '#f5d58a',
+          fontSize: '15px',
+          fontWeight: '700',
+          cursor: 'pointer',
+        }}
+      >
+        <LogOut size={18} />
+        KELUAR
+      </button>
+    </aside>
+  );
 }
 
 function StatCard({ label, value, note, icon: Icon, tone = '' }) {
