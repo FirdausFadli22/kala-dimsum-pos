@@ -275,6 +275,7 @@ function ExpensesPage({ expenses, onRefresh }) {
 }
 
 
+
 function UsersPage() {
   const [username, setUsername] = useState('');
   const [fullName, setFullName] = useState('');
@@ -284,6 +285,7 @@ function UsersPage() {
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
   const [employees, setEmployees] = useState([]);
+  const [updatingId, setUpdatingId] = useState('');
 
   const loadEmployees = async () => {
     setLoadingUsers(true);
@@ -379,6 +381,59 @@ function UsersPage() {
     }
   };
 
+  const toggleStatus = async (employee) => {
+    const nextStatus = employee.is_active === false;
+
+    const confirmation = window.confirm(
+      nextStatus
+        ? `Aktifkan kembali akun ${employee.username}?`
+        : `Nonaktifkan akun ${employee.username}?`
+    );
+
+    if (!confirmation) return;
+
+    setError('');
+    setSuccess('');
+    setUpdatingId(employee.id);
+
+    try {
+      const { data: sessionData } = await supabase.auth.getSession();
+      const token = sessionData.session?.access_token;
+
+      if (!token) throw new Error('Sesi login tidak ditemukan.');
+
+      const response = await fetch('/.netlify/functions/users', {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          employee_id: employee.id,
+          is_active: nextStatus,
+        }),
+      });
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(result.error || 'Gagal mengubah status akun.');
+      }
+
+      setSuccess(
+        nextStatus
+          ? `Akun ${employee.username} berhasil diaktifkan.`
+          : `Akun ${employee.username} berhasil dinonaktifkan.`
+      );
+
+      await loadEmployees();
+    } catch (err) {
+      setError(err.message || 'Terjadi kesalahan.');
+    } finally {
+      setUpdatingId('');
+    }
+  };
+
   return <>
     <div className="page-heading">
       <div>
@@ -468,21 +523,46 @@ function UsersPage() {
                 <th>User ID</th>
                 <th>Nama lengkap</th>
                 <th>Hak akses</th>
+                <th>Status akun</th>
                 <th>Tanggal dibuat</th>
+                <th>Aksi</th>
               </tr>
             </thead>
             <tbody>
-              {employees.map((employee, index) => (
-                <tr key={employee.id}>
-                  <td>{index + 1}</td>
-                  <td><strong>{employee.username}</strong></td>
-                  <td>{employee.full_name}</td>
-                  <td>
-                    <span className="status-pill paid">Kasir</span>
-                  </td>
-                  <td>{dateTime(employee.created_at)}</td>
-                </tr>
-              ))}
+              {employees.map((employee, index) => {
+                const active = employee.is_active !== false;
+
+                return (
+                  <tr key={employee.id}>
+                    <td>{index + 1}</td>
+                    <td><strong>{employee.username}</strong></td>
+                    <td>{employee.full_name}</td>
+                    <td>
+                      <span className="status-pill paid">Kasir</span>
+                    </td>
+                    <td>
+                      <span className={`status-pill ${active ? 'paid' : 'unpaid'}`}>
+                        {active ? 'Aktif' : 'Nonaktif'}
+                      </span>
+                    </td>
+                    <td>{dateTime(employee.created_at)}</td>
+                    <td>
+                      <button
+                        type="button"
+                        className="secondary-btn"
+                        onClick={() => toggleStatus(employee)}
+                        disabled={updatingId === employee.id}
+                      >
+                        {updatingId === employee.id
+                          ? 'Memproses...'
+                          : active
+                            ? 'Nonaktifkan'
+                            : 'Aktifkan'}
+                      </button>
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>
@@ -496,7 +576,6 @@ function UsersPage() {
     </div>
   </>;
 }
-
 
 function PasswordPage() {
   const [password, setPassword] = useState('');
