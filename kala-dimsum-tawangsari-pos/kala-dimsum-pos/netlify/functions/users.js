@@ -14,7 +14,7 @@ const respond = (statusCode, data) => ({
 export const handler = async (event) => {
   const method = event.httpMethod;
 
-  if (!['GET', 'POST'].includes(method)) {
+  if (!['GET', 'POST', 'PATCH'].includes(method)) {
     return respond(405, { error: 'Metode tidak diizinkan.' });
   }
 
@@ -28,8 +28,8 @@ export const handler = async (event) => {
   }
 
   const token =
-    event.headers.authorization ||
-    event.headers.Authorization;
+    event.headers?.authorization ||
+    event.headers?.Authorization;
 
   if (!token) {
     return respond(401, {
@@ -47,7 +47,6 @@ export const handler = async (event) => {
   });
 
   try {
-    // Verifikasi sesi login.
     const { data: authData, error: authError } =
       await admin.auth.getUser(accessToken);
 
@@ -57,7 +56,6 @@ export const handler = async (event) => {
       });
     }
 
-    // Pastikan hanya Owner yang dapat mengakses fungsi ini.
     const { data: owner, error: ownerError } = await admin
       .from('profiles')
       .select('role')
@@ -74,7 +72,7 @@ export const handler = async (event) => {
     if (method === 'GET') {
       const { data: employees, error } = await admin
         .from('profiles')
-        .select('id, username, full_name, role, created_at')
+        .select('id, username, full_name, role, created_at, is_active')
         .eq('role', 'cashier')
         .order('created_at', { ascending: false });
 
@@ -90,9 +88,47 @@ export const handler = async (event) => {
       });
     }
 
-    // POST: Membuat akun karyawan.
     const body = JSON.parse(event.body || '{}');
 
+    // PATCH: Mengaktifkan atau menonaktifkan akun karyawan.
+    if (method === 'PATCH') {
+      const employeeId = String(body.employee_id || '');
+      const isActive = body.is_active;
+
+      if (!employeeId || typeof isActive !== 'boolean') {
+        return respond(400, {
+          error: 'Data perubahan status akun tidak valid.',
+        });
+      }
+
+      const { data: employee, error } = await admin
+        .from('profiles')
+        .update({ is_active: isActive })
+        .eq('id', employeeId)
+        .eq('role', 'cashier')
+        .select('id, username, full_name, is_active')
+        .maybeSingle();
+
+      if (error) {
+        return respond(500, {
+          error: 'Gagal memperbarui status akun.',
+        });
+      }
+
+      if (!employee) {
+        return respond(404, {
+          error: 'Akun karyawan tidak ditemukan.',
+        });
+      }
+
+      return respond(200, {
+        success: true,
+        message: 'Status akun berhasil diperbarui.',
+        employee,
+      });
+    }
+
+    // POST: Membuat akun karyawan.
     const username = String(body.username || '')
       .trim()
       .toLowerCase();
@@ -136,14 +172,13 @@ export const handler = async (event) => {
       });
     }
 
-    // Trigger Supabase membuat profil secara otomatis.
-    // Karena itu, gunakan UPDATE, bukan INSERT.
     const { data: profile, error: profileError } = await admin
       .from('profiles')
       .update({
         username,
         full_name: fullName,
         role: 'cashier',
+        is_active: true,
       })
       .eq('id', created.user.id)
       .select('id')
