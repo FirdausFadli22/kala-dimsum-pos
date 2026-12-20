@@ -721,7 +721,7 @@ export default function App() {
         {page === 'users' && profile.role === 'owner' && <UsersPage/>}
         {page === 'security' && profile.role === 'owner' && <PasswordPage/>}
       </div>
-      <footer className="app-footer"><span>© {new Date().getFullYear()} KALA DIMSUM Tawangsari</span><span>POS · Owner & Kasir</span></footer>
+      <footer className="app-footer"><span>© {new Date().getFullYear()} KALA DIMSUM Tawangsari by FrdsFdl</span><span>POS · Owner & Kasir</span></footer>
     </main>
   </div>;
 }
