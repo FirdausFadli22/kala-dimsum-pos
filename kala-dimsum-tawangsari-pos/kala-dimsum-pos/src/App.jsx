@@ -274,13 +274,51 @@ function ExpensesPage({ expenses, onRefresh }) {
   </>;
 }
 
+
 function UsersPage() {
   const [username, setUsername] = useState('');
   const [fullName, setFullName] = useState('');
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
+  const [loadingUsers, setLoadingUsers] = useState(true);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
+  const [employees, setEmployees] = useState([]);
+
+  const loadEmployees = async () => {
+    setLoadingUsers(true);
+    setError('');
+
+    try {
+      const { data: sessionData } = await supabase.auth.getSession();
+      const token = sessionData.session?.access_token;
+
+      if (!token) throw new Error('Sesi login tidak ditemukan.');
+
+      const response = await fetch('/.netlify/functions/users', {
+        method: 'GET',
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(result.error || 'Gagal mengambil daftar karyawan.');
+      }
+
+      setEmployees(result.employees || []);
+    } catch (err) {
+      setError(err.message || 'Gagal memuat daftar karyawan.');
+    } finally {
+      setLoadingUsers(false);
+    }
+  };
+
+  useEffect(() => {
+    loadEmployees();
+  }, []);
 
   const createUser = async (e) => {
     e.preventDefault();
@@ -332,6 +370,8 @@ function UsersPage() {
       setUsername('');
       setFullName('');
       setPassword('');
+
+      await loadEmployees();
     } catch (err) {
       setError(err.message || 'Terjadi kesalahan.');
     } finally {
@@ -344,8 +384,16 @@ function UsersPage() {
       <div>
         <span className="eyebrow">ADMINISTRASI AKUN</span>
         <h1>Manajemen Pengguna</h1>
-        <p>Buat akun User ID dan password untuk karyawan.</p>
+        <p>Buat dan pantau akun karyawan KALA DIMSUM.</p>
       </div>
+      <button
+        className="secondary-btn"
+        onClick={loadEmployees}
+        disabled={loadingUsers}
+      >
+        <Activity size={16} />
+        {loadingUsers ? 'Memuat...' : 'Perbarui daftar'}
+      </button>
     </div>
 
     <div className="content-card form-card">
@@ -397,8 +445,58 @@ function UsersPage() {
         </button>
       </form>
     </div>
+
+    <div className="content-card table-card">
+      <div className="section-heading">
+        <div>
+          <h3>Daftar karyawan</h3>
+          <p>{employees.length} akun karyawan terdaftar.</p>
+        </div>
+        <UserRound size={20} />
+      </div>
+
+      {loadingUsers ? (
+        <div className="empty-state">
+          <span>Memuat daftar karyawan...</span>
+        </div>
+      ) : employees.length ? (
+        <div className="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>No.</th>
+                <th>User ID</th>
+                <th>Nama lengkap</th>
+                <th>Hak akses</th>
+                <th>Tanggal dibuat</th>
+              </tr>
+            </thead>
+            <tbody>
+              {employees.map((employee, index) => (
+                <tr key={employee.id}>
+                  <td>{index + 1}</td>
+                  <td><strong>{employee.username}</strong></td>
+                  <td>{employee.full_name}</td>
+                  <td>
+                    <span className="status-pill paid">Kasir</span>
+                  </td>
+                  <td>{dateTime(employee.created_at)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : (
+        <div className="empty-state">
+          <UserRound size={28} />
+          <strong>Belum ada karyawan</strong>
+          <span>Akun karyawan yang dibuat akan muncul di sini.</span>
+        </div>
+      )}
+    </div>
   </>;
 }
+
 
 function PasswordPage() {
   const [password, setPassword] = useState('');
