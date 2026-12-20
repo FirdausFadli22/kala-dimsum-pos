@@ -106,6 +106,7 @@ function Sidebar({ page, setPage, profile, onSignOut }) {
       { id: 'history', label: 'Riwayat Transaksi', icon: ClipboardList },
       { id: 'products', label: 'Produk & Stok', icon: Package },
       { id: 'expenses', label: 'Pengeluaran', icon: Wallet },
+      { id: 'users', label: 'Manajemen Pengguna', icon: UserPlus },
       { id: 'security', label: 'Ganti password', icon: KeyRound },
     ]
     : [
