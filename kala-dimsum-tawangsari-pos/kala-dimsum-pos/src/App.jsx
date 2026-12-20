@@ -617,13 +617,35 @@ export default function App() {
   const [loadError, setLoadError] = useState('');
 
   const loadProfile = useCallback(async (user) => {
-    if (!user) { setProfile(null); setProfileLoading(false); return; }
-    setProfileLoading(true);
-    const { data, error } = await supabase.from('profiles').select('id, full_name, username, role').eq('id', user.id).single();
-    if (error) { setLoadError(`Profil pengguna tidak dapat dibaca: ${error.message}`); setProfile(null); }
-    else { setProfile(data); setPage(data.role === 'owner' ? 'dashboard' : 'cashier'); setLoadError(''); }
+  if (!user) {
+    setProfile(null);
     setProfileLoading(false);
-  }, []);
+    return;
+  }
+
+  setProfileLoading(true);
+
+  const { data, error } = await supabase
+    .from('profiles')
+    .select('id, full_name, username, role, is_active')
+    .eq('id', user.id)
+    .single();
+
+  if (error) {
+    setLoadError(`Profil pengguna tidak dapat dibaca: ${error.message}`);
+    setProfile(null);
+  } else if (data.is_active !== true) {
+    setProfile(null);
+    setLoadError('Akun Anda telah dinonaktifkan. Silakan hubungi Owner.');
+    await supabase.auth.signOut();
+  } else {
+    setProfile(data);
+    setPage(data.role === 'owner' ? 'dashboard' : 'cashier');
+    setLoadError('');
+  }
+
+  setProfileLoading(false);
+}, []);
 
   useEffect(() => {
     if (!isSupabaseConfigured) return;
